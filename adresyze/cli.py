@@ -1,5 +1,6 @@
 """Command line interface.
 
+    adresyze demo
     adresyze resize ad.jpg --layout ad.json --to 1:1,4:5 --out out/
     adresyze preview --count 8 --out docs/preview.png
     adresyze report
@@ -27,14 +28,31 @@ def _load_layout(path: Path):
     return layout
 
 
+NO_SAMPLES_HINT = (
+    "This command needs the repo's samples/ folder (ad images and cached layouts), which is\n"
+    "not part of the pip package. To try the engine without it, run: adresyze demo\n"
+    "To make layouts for your own ads, see modal_app.py in the repository."
+)
+
+
 def _layout_for(image: Path, explicit: str | None, layouts_dir: Path):
     candidate = Path(explicit) if explicit else layouts_dir / f"{image.stem}.json"
     if not candidate.exists():
         sys.exit(
             f"no layout for {image.name} at {candidate}\n"
-            "generate one with: modal run modal_app.py::main"
+            "pass one with --layout, or generate one with: modal run modal_app.py::main\n"
+            "To see the engine work first, run: adresyze demo"
         )
     return _load_layout(candidate)
+
+
+def cmd_demo(args) -> int:
+    from .demo import DEMO_TARGETS, run_demo
+
+    targets = tuple(t.strip() for t in args.to.split(",") if t.strip()) or DEMO_TARGETS
+    for line in run_demo(Path(args.out), targets):
+        print(line)
+    return 0
 
 
 def cmd_resize(args) -> int:
@@ -60,6 +78,8 @@ def cmd_preview(args) -> int:
     from PIL import Image
 
     images_dir, layouts_dir = Path(args.images), Path(args.layouts)
+    if not images_dir.is_dir():
+        sys.exit(f"no folder {images_dir}\n{NO_SAMPLES_HINT}")
     pairs = []
     for image_path in sorted(images_dir.iterdir()):
         if image_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
@@ -71,7 +91,7 @@ def cmd_preview(args) -> int:
             break
 
     if not pairs:
-        sys.exit(f"no image/layout pairs in {images_dir} + {layouts_dir}")
+        sys.exit(f"no image/layout pairs in {images_dir} + {layouts_dir}\n{NO_SAMPLES_HINT}")
 
     rows = []
     for image_path, layout_path in pairs:
@@ -95,7 +115,7 @@ def cmd_report(args) -> int:
 
     layouts = sorted(Path(args.layouts).glob("*.json"))
     if not layouts:
-        sys.exit(f"no layouts in {args.layouts}")
+        sys.exit(f"no layouts in {args.layouts}\n{NO_SAMPLES_HINT}")
 
     modes: Counter[str] = Counter()
     lost: Counter[str] = Counter()
@@ -132,6 +152,11 @@ def cmd_report(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="adresyze", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    d = sub.add_parser("demo", help="try the engine on a built-in sample ad (no model needed)")
+    d.add_argument("--to", default="1:1,4:5,9:16")
+    d.add_argument("--out", default="adresyze-demo")
+    d.set_defaults(func=cmd_demo)
 
     r = sub.add_parser("resize", help="reflow one ad into target ratios")
     r.add_argument("image")

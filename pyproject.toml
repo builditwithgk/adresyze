@@ -8,7 +8,7 @@ license = "Apache-2.0"
 authors = [{ name = "builditwithgk" }]
 dependencies = [
     "pydantic>=2.0",
-    "pillow>=10.0",
+    "pillow>=10.1",
 ]
 
 [project.urls]

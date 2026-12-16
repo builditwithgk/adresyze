@@ -37,10 +37,22 @@ Across the full corpus - 302 ads x 4 target ratios = 1208 reflows:
 | mean retention | **99.0%** |
 | logos, CTAs or prices lost | **0** |
 
+## Try it
+
 ```bash
-adresyze report                              # the table above
-adresyze preview --count 6                   # before/after contact sheet
-adresyze resize ad.jpg --to 1:1,4:5,9:16     # one ad
+pip install adresyze
+adresyze demo          # draws a sample ad and reflows it to 1:1, 4:5 and 9:16
+```
+
+`demo` needs no model, no GPU and no network. It writes the sample ad, the layout a vision
+model would produce for it (`demo_ad.json`) and the results into `adresyze-demo/`.
+The pip package is the reflow engine and the layout format. Layouts for your own ads come
+from the vision model, which runs on Modal (see Usage below).
+
+```bash
+adresyze resize ad.jpg --layout ad.json --to 1:1,4:5,9:16   # your own ad plus its layout
+adresyze report                              # the table above (needs the repo's samples/)
+adresyze preview --count 6                   # before/after sheet (needs the repo's samples/)
 ```
 
 The engine crops when a crop window can keep everything structurally essential, and
